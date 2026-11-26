@@ -1,0 +1,240 @@
+
+R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+Copyright (C) 2026 The R Foundation for Statistical Computing
+Platform: aarch64-apple-darwin23
+
+R is free software and comes with ABSOLUTELY NO WARRANTY.
+You are welcome to redistribute it under certain conditions.
+Type 'license()' or 'licence()' for distribution details.
+
+  Natural language support but running in an English locale
+
+R is a collaborative project with many contributors.
+Type 'contributors()' for more information and
+'citation()' on how to cite R or R packages in publications.
+
+Type 'demo()' for some demos, 'help()' for on-line help, or
+'help.start()' for an HTML browser interface to help.
+Type 'q()' to quit R.
+
+[R.app GUI 1.84 (8658) aarch64-apple-darwin23]
+
+
+> library(dplyr)
+> library(ggplot2)
+> aqi_all <- read.csv("city_day.csv", stringsAsFactors = FALSE)
+> str(aqi_all)
+'data.frame':	29531 obs. of  16 variables:
+ $ City      : chr  "Ahmedabad" "Ahmedabad" "Ahmedabad" "Ahmedabad" ...
+ $ Date      : chr  "2015-01-01" "2015-01-02" "2015-01-03" "2015-01-04" ...
+ $ PM2.5     : num  NA NA NA NA NA NA NA NA NA NA ...
+ $ PM10      : num  NA NA NA NA NA NA NA NA NA NA ...
+ $ NO        : num  0.92 0.97 17.4 1.7 22.1 ...
+ $ NO2       : num  18.2 15.7 19.3 18.5 21.4 ...
+ $ NOx       : num  17.1 16.5 29.7 18 37.8 ...
+ $ NH3       : num  NA NA NA NA NA NA NA NA NA NA ...
+ $ CO        : num  0.92 0.97 17.4 1.7 22.1 ...
+ $ SO2       : num  27.6 24.6 29.1 18.6 39.3 ...
+ $ O3        : num  133.4 34.1 30.7 36.1 39.3 ...
+ $ Benzene   : num  0 3.68 6.8 4.43 7.01 5.42 0 0 0 0 ...
+ $ Toluene   : num  0.02 5.5 16.4 10.14 18.89 ...
+ $ Xylene    : num  0 3.77 2.25 1 2.78 1.93 0 0 0 0 ...
+ $ AQI       : num  NA NA NA NA NA NA NA NA NA NA ...
+ $ AQI_Bucket: chr  "" "" "" "" ...
+> head(aqi_all)
+       City       Date PM2.5 PM10    NO   NO2   NOx NH3    CO   SO2     O3 Benzene Toluene Xylene AQI AQI_Bucket
+1 Ahmedabad 2015-01-01    NA   NA  0.92 18.22 17.15  NA  0.92 27.64 133.36    0.00    0.02   0.00  NA           
+2 Ahmedabad 2015-01-02    NA   NA  0.97 15.69 16.46  NA  0.97 24.55  34.06    3.68    5.50   3.77  NA           
+3 Ahmedabad 2015-01-03    NA   NA 17.40 19.30 29.70  NA 17.40 29.07  30.70    6.80   16.40   2.25  NA           
+4 Ahmedabad 2015-01-04    NA   NA  1.70 18.48 17.97  NA  1.70 18.59  36.08    4.43   10.14   1.00  NA           
+5 Ahmedabad 2015-01-05    NA   NA 22.10 21.42 37.76  NA 22.10 39.33  39.31    7.01   18.89   2.78  NA           
+6 Ahmedabad 2015-01-06    NA   NA 45.41 38.48 81.50  NA 45.41 45.76  46.51    5.42   10.83   1.93  NA           
+> delhi <- aqi_all[aqi_all$City == "Delhi", ]
+> cat("Missing values per column:\n")
+Missing values per column:
+> print(colSums(is.na(delhi)))
+      City       Date      PM2.5       PM10         NO        NO2        NOx        NH3         CO        SO2         O3    Benzene    Toluene     Xylene        AQI AQI_Bucket 
+         0          0          2         77          2          2          0          9          0        110         84          0          0        781         10          0 
+> 
+> delhi$Date  <- as.Date(delhi$Date)
+> delhi       <- delhi[!is.na(delhi$AQI), ]          # remove rows without AQI
+> delhi$Year  <- as.numeric(format(delhi$Date, "%Y"))
+> delhi$Month <- as.numeric(format(delhi$Date, "%m"))
+> get_season <- function(m) {
++   if (m %in% c(12, 1, 2)) {
++     "Winter"
++   } else if (m %in% 3:6) {
++     "Summer"
++   } else if (m %in% 7:9) {
++     "Monsoon"
++   } else {
++     "Post-Monsoon"
++   }
++ }
+> delhi$Season <- sapply(delhi$Month, get_season)
+> get_mode <- function(v) {
++   u <- unique(v)
++   u[which.max(tabulate(match(v, u)))]
++ }
+> cat("\nMean AQI   :", round(mean(delhi$AQI), 2))
+
+Mean AQI   : 259.49
+> cat("\nMedian AQI :", median(delhi$AQI))
+
+Median AQI : 257
+> cat("\nMode AQI   :", get_mode(round(delhi$AQI)))
+
+Mode AQI   : 123
+> cat("\nMax AQI    :", max(delhi$AQI), "on", as.character(delhi$Date[which.max(delhi$AQI)]))
+
+Max AQI    : 716 on 2016-11-07
+> cat("\nMin AQI    :", min(delhi$AQI), "on", as.character(delhi$Date[which.min(delhi$AQI)]), "\n")
+
+Min AQI    : 29 on 2017-07-31 
+> yearly_avg <- aggregate(AQI ~ Year, data = delhi, FUN = mean)
+> season_avg <- aggregate(AQI ~ Season, data = delhi, FUN = mean)
+> print(yearly_avg)
+  Year      AQI
+1 2015 297.0247
+2 2016 301.3699
+3 2017 256.7275
+4 2018 249.1589
+5 2019 232.1041
+6 2020 181.6721
+> print(season_avg)
+        Season      AQI
+1      Monsoon 143.1438
+2 Post-Monsoon 356.4066
+3       Summer 232.4774
+4       Winter 343.1898
+> top10 <- delhi[order(-delhi$AQI), c("Date", "AQI", "PM2.5", "PM10", "AQI_Bucket")][1:10, ]
+> cat("\nTop 10 most polluted days:\n")
+
+Top 10 most polluted days:
+> print(top10)
+            Date AQI  PM2.5   PM10 AQI_Bucket
+10906 2016-11-07 716 488.57 527.64     Severe
+11273 2017-11-09 677 495.90 652.21     Severe
+10905 2016-11-06 676 685.36 708.80     Severe
+11272 2017-11-08 675 639.19 796.88     Severe
+11997 2019-11-03 659 582.28 706.58     Severe
+10902 2016-11-03 625 482.40 483.99     Severe
+11276 2017-11-12 613 465.08 622.40     Severe
+10602 2016-01-08 603 339.87 540.86     Severe
+10904 2016-11-05 603 588.39 763.58     Severe
+11274 2017-11-10 597 370.73 496.48     Severe
+> aqi_matrix <- tapply(delhi$AQI, list(delhi$Year, delhi$Month), mean)
+> print(round(aqi_matrix, 1))
+         1     2     3     4     5     6     7     8     9    10    11    12
+2015 342.3 327.9 256.1 305.3 348.6 258.3 200.3 218.1 225.3 325.0 405.0 355.3
+2016 441.9 312.4 230.1 290.7 268.4 243.7 165.0 147.4 218.7 411.1 474.8 409.3
+2017 354.2 343.9 282.3 316.8 315.4 144.8  67.2  68.3 114.7 284.2 406.7 337.1
+2018 349.7 289.2 234.1 245.5 235.3 224.4 112.4 122.1 121.9 290.4 367.1 400.4
+2019 365.7 258.2 197.4 219.4 235.8 197.8 145.1  99.3 106.5 251.0 356.1 353.9
+2020 308.5 262.1 135.8 113.0 148.6 125.7 101.0    NA    NA    NA    NA    NA
+> 
+> max_pos <- which(aqi_matrix == max(aqi_matrix, na.rm = TRUE), arr.ind = TRUE)
+> min_pos <- which(aqi_matrix == min(aqi_matrix, na.rm = TRUE), arr.ind = TRUE)
+> cat("\nWorst month: ", month.name[as.numeric(colnames(aqi_matrix)[max_pos[1, 2]])],
++     rownames(aqi_matrix)[max_pos[1, 1]], "- Avg AQI", round(max(aqi_matrix, na.rm = TRUE), 1))
+
+Worst month:  November 2016 - Avg AQI 474.8
+> cat("\nBest month : ", month.name[as.numeric(colnames(aqi_matrix)[min_pos[1, 2]])],
++     rownames(aqi_matrix)[min_pos[1, 1]], "- Avg AQI", round(min(aqi_matrix, na.rm = TRUE), 1), "\n")
+
+Best month :  July 2017 - Avg AQI 67.2 
+> ggplot(yearly_avg, aes(x = factor(Year), y = AQI)) +
++   geom_col(fill = "tomato") +
++   labs(title = "Delhi Average AQI by Year", x = "Year", y = "Average AQI")
+> bucket_count <- table(delhi$AQI_Bucket)
+> pie(bucket_count, labels = paste0(names(bucket_count), " (", bucket_count, ")"),
++     col = rainbow(length(bucket_count)), main = "Delhi AQI Category Distribution")
+> monthly <- aggregate(AQI ~ Year + Month, data = delhi, FUN = mean)
+> monthly$Date <- as.Date(paste(monthly$Year, monthly$Month, "01", sep = "-"))
+> ggplot(monthly, aes(x = Date, y = AQI)) +
++   geom_line(color = "darkblue") +
++   geom_point() +
++   labs(title = "Monthly Average AQI Trend in Delhi", x = "Date", y = "AQI")
+> ggplot(delhi, aes(x = Season, y = AQI, fill = Season)) +
++   geom_boxplot(show.legend = FALSE) +
++   labs(title = "AQI Distribution by Season", x = "Season", y = "AQI")
+> ggplot(delhi, aes(x = PM2.5, y = AQI)) +
++   geom_point(alpha = 0.4, color = "purple") +
++   labs(title = "PM2.5 vs AQI", x = "PM2.5", y = "AQI")
+Warning message:
+Removed 1 row containing missing values or values outside the scale range (`geom_point()`). 
+> pollutants <- c("PM2.5", "PM10", "NO2", "SO2", "CO", "O3", "AQI")
+> cor_matrix <- cor(delhi[, pollutants], use = "complete.obs")
+> print(round(cor_matrix, 2))
+      PM2.5 PM10  NO2   SO2    CO    O3  AQI
+PM2.5  1.00 0.86 0.68  0.37  0.14  0.25 0.88
+PM10   0.86 1.00 0.73  0.46  0.11  0.30 0.89
+NO2    0.68 0.73 1.00  0.62  0.00  0.43 0.71
+SO2    0.37 0.46 0.62  1.00 -0.17  0.32 0.41
+CO     0.14 0.11 0.00 -0.17  1.00 -0.03 0.25
+O3     0.25 0.30 0.43  0.32 -0.03  1.00 0.32
+AQI    0.88 0.89 0.71  0.41  0.25  0.32 1.00
+> cat("\nCorrelation of each pollutant with AQI:\n")
+
+Correlation of each pollutant with AQI:
+> print(sort(round(cor_matrix[, "AQI"], 2), decreasing = TRUE))
+  AQI  PM10 PM2.5   NO2   SO2    O3    CO 
+ 1.00  0.89  0.88  0.71  0.41  0.32  0.25 
+> aqi_category <- function(x) {
++   if (x <= 50) "Good"
++   else if (x <= 100) "Satisfactory"
++   else if (x <= 200) "Moderate"
++   else if (x <= 300) "Poor"
++   else if (x <= 400) "Very Poor"
++   else "Severe"
++ }
+> 
+> year_report <- function(y) {
++   d <- delhi[delhi$Year == y, ]
++   cat("\n--- Report for", y, "---")
++   cat("\nDays recorded :", nrow(d))
++   cat("\nAverage AQI   :", round(mean(d$AQI), 1), "(", aqi_category(mean(d$AQI)), ")")
++   cat("\nWorst day     :", as.character(d$Date[which.max(d$AQI)]), "AQI", max(d$AQI))
++   cat("\nSevere days   :", sum(d$AQI > 400), "\n")
++ }
+> for (y in sort(unique(delhi$Year))) {
++   year_report(y)
++ }
+
+--- Report for 2015 ---
+Days recorded : 365
+Average AQI   : 297 ( Poor )
+Worst day     : 2015-11-07 AQI 483
+Severe days   : 33 
+
+--- Report for 2016 ---
+Days recorded : 365
+Average AQI   : 301.4 ( Very Poor )
+Worst day     : 2016-11-07 AQI 716
+Severe days   : 85 
+
+--- Report for 2017 ---
+Days recorded : 356
+Average AQI   : 256.7 ( Poor )
+Worst day     : 2017-11-09 AQI 677
+Severe days   : 44 
+
+--- Report for 2018 ---
+Days recorded : 365
+Average AQI   : 249.2 ( Poor )
+Worst day     : 2018-06-15 AQI 593
+Severe days   : 38 
+
+--- Report for 2019 ---
+Days recorded : 365
+Average AQI   : 232.1 ( Poor )
+Worst day     : 2019-11-03 AQI 659
+Severe days   : 36 
+
+--- Report for 2020 ---
+Days recorded : 183
+Average AQI   : 181.7 ( Moderate )
+Worst day     : 2020-01-01 AQI 492
+Severe days   : 3 
+> write.csv(delhi, "delhi_aqi_cleaned_2.csv", row.names = FALSE)
+> 
