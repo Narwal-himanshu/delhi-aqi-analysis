@@ -14,6 +14,7 @@ A Project-Based Learning (PBL) analysis of daily Air Quality Index (AQI) records
 - [Key findings](#key-findings)
 - [Visual outputs](#visual-outputs)
 - [How to run](#how-to-run)
+- [Interactive dashboard](#interactive-dashboard)
 - [Limitations and future work](#limitations-and-future-work)
 
 ## Objectives
@@ -164,6 +165,16 @@ Saved console output:
    Or open `delhi_aqi_analysis.R` in RStudio and source it.
 
 The script prints summary statistics, monthly matrices, correlations, and yearly reports, opens the graphics windows for the charts, and writes the cleaned data to `delhi_aqi_cleaned.csv`.
+
+## Interactive dashboard
+
+A Streamlit dashboard is available in `streamlit_app.py`. Start it from the repository root:
+
+```bash
+streamlit run streamlit_app.py --server.address 0.0.0.0 --server.port 8501
+```
+
+Then open `http://localhost:8501`. To show it to someone on the same Wi-Fi, use the Network URL printed in the terminal.
 
 ## Limitations and future work
 
